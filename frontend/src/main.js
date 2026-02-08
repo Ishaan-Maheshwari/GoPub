@@ -1,0 +1,19 @@
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import App from './App.vue'
+import router from './router'
+import vuetify from './plugins/vuetify'
+import axios from 'axios'
+import './style.css'
+
+// Set global axios defaults
+axios.defaults.baseURL = 'http://localhost:5000/api'
+axios.defaults.withCredentials = true
+
+const app = createApp(App)
+
+app.use(createPinia())
+app.use(router)
+app.use(vuetify)
+
+app.mount('#app')
