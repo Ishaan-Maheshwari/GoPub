@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import axios from 'axios'
+import axios from '@/plugins/axios'
 import router from '@/router'
 
 export const useAuthStore = defineStore('auth', {

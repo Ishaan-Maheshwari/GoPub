@@ -215,7 +215,7 @@
 
 <script setup>
 import { ref, onMounted, reactive, watch } from 'vue'
-import axios from 'axios'
+import axios from '@/plugins/axios'
 import CreateEntityDialog from '@/components/CreateEntityDialog.vue'
 
 const mediums = ref([])

@@ -81,7 +81,7 @@
 
 <script setup>
 import { ref, onMounted, reactive } from 'vue'
-import axios from 'axios'
+import axios from '@/plugins/axios'
 
 const packages = ref([])
 const loading = ref(false)

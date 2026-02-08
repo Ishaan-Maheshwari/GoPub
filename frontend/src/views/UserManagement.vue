@@ -62,7 +62,7 @@
 
 <script setup>
 import { ref, onMounted, reactive, computed } from 'vue'
-import axios from 'axios'
+import axios from '@/plugins/axios'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
