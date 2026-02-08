@@ -90,6 +90,71 @@ def update_lesson(lesson_id):
     db.session.commit()
     return jsonify({'message': 'Lesson updated'})
 
+@bp.route('/lesson/<lesson_id>/status', methods=['PUT'])
+@login_required
+def update_lesson_status(lesson_id):
+    lesson = Lesson.query.get_or_404(lesson_id)
+    data = request.get_json()
+    new_status = data.get('status')
+    
+    if not new_status:
+        return jsonify({'error': 'Status is required'}), 400
+        
+    # State Machine / Permissions
+    # draft -> review (Owner/Admin)
+    # review -> approved (Admin/Reviewer)
+    # review -> draft (Admin/Reviewer - "Request Changes")
+    # approved -> draft (Admin/Reviewer - "Unpublish")
+    
+    if new_status == 'review':
+        if lesson.status != 'draft':
+            return jsonify({'error': 'Can only submit drafts for review'}), 400
+        # Owner check (or admin)
+        if current_user.role not in ['admin', 'creator'] and current_user.id != lesson.created_by:
+             return jsonify({'error': 'Unauthorized'}), 403
+             
+    elif new_status == 'approved':
+        if lesson.status != 'review':
+             return jsonify({'error': 'Can only approve lessons in review'}), 400
+        if current_user.role not in ['admin', 'reviewer']:
+             return jsonify({'error': 'Only admins or reviewers can approve'}), 403
+
+    elif new_status == 'draft':
+        # Rejecting or Unpublishing
+        if current_user.role not in ['admin', 'reviewer'] and current_user.id != lesson.created_by: # Owner can pull back? maybe.
+             return jsonify({'error': 'Unauthorized'}), 403
+             
+    else:
+        return jsonify({'error': 'Invalid status'}), 400
+
+    lesson.status = new_status
+    db.session.commit()
+    return jsonify({'message': f'Lesson status updated to {new_status}'})
+
+@bp.route('/lesson/<lesson_id>', methods=['DELETE'])
+@login_required
+def delete_lesson(lesson_id):
+    if current_user.role not in ['admin', 'creator']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    lesson = Lesson.query.get_or_404(lesson_id)
+    
+    # 1. Delete lesson_card associations
+    stmt = lesson_card.delete().where(lesson_card.c.lesson_id == lesson_id)
+    db.session.execute(stmt)
+
+    # 2. Delete card_audio_mappings
+    stmt2 = card_audio_mapping.delete().where(card_audio_mapping.c.lesson_id == lesson_id)
+    db.session.execute(stmt2)
+    
+    # 3. Delete lesson (PublishPackage associations might need handling if we want to cascade, 
+    # but normally we shouldn't delete a lesson that is part of a package? 
+    # For now, let's assume we can, or DB constraints will fail.)
+    
+    db.session.delete(lesson)
+    db.session.commit()
+    return jsonify({'message': 'Lesson deleted'})
+
 # --- Card ---
 @bp.route('/card', methods=['POST'])
 @login_required

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, send_file, current_app, url_for
 from flask_login import login_required, current_user
-from app.models import PublishPackage, PublishArtifact, Lesson, AudioAsset, publish_package_lesson, Device, device_package_log, card_audio_mapping, Card
+from app.models import PublishPackage, PublishArtifact, Lesson, AudioAsset, publish_package_lesson, Device, device_package_log, card_audio_mapping, Card, Subtopic, Topic, Module, Grade, Course, Medium
 from app import db
 from datetime import datetime
 import os
@@ -27,12 +27,21 @@ def create_package():
     )
     db.session.add(package)
     
-    # 2. Add approved lessons
-    # In a real app, we might filter by curriculum/medium/etc.
-    lessons = Lesson.query.filter_by(status='approved').all()
-    for lesson in lessons:
-        package.lessons.append(lesson)
+    # 2. Add specific lesson
+    lesson_id = data.get('lesson_id')
+    if not lesson_id:
+        return jsonify({'error': 'lesson_id is required'}), 400
+
+    lesson = Lesson.query.get(lesson_id)
+    if not lesson:
+        return jsonify({'error': 'Lesson not found'}), 404
         
+    if lesson.status != 'approved':
+        return jsonify({'error': 'Lesson must be approved to be packaged'}), 400
+
+    package.lessons.append(lesson)
+    lessons = [lesson] # Keep list format for manifest generation
+    
     db.session.commit()
     
     try:
@@ -147,7 +156,8 @@ def get_packages():
         'name': p.name,
         'version': p.version,
         'status': p.status,
-        'created_at': p.created_at
+        'created_at': p.created_at,
+        'lessons_count': len(p.lessons)
     } for p in packages])
 
 @bp.route('/package/<package_id>/release', methods=['POST'])

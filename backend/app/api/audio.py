@@ -91,7 +91,7 @@ def map_audio_to_button(card_id, button_id):
 @login_required
 def get_card_audio(lesson_id, card_id):
     # Get all audio for this card in this lesson
-    results = db.session.query(card_audio_mapping, AudioAsset).join(
+    results = db.session.query(card_audio_mapping.c.button_id, AudioAsset).join(
         AudioAsset, card_audio_mapping.c.audio_id == AudioAsset.id
     ).filter(
         card_audio_mapping.c.lesson_id == lesson_id,
@@ -99,9 +99,9 @@ def get_card_audio(lesson_id, card_id):
     ).all()
     
     mappings = []
-    for mapping, audio in results:
+    for button_id, audio in results:
         mappings.append({
-            'button_id': mapping.button_id,
+            'button_id': button_id,
             'audio_id': audio.id,
             'file_path': audio.file_path,
             'language': audio.language
@@ -115,7 +115,5 @@ def get_buttons():
     buttons = Button.query.all()
     return jsonify([{
         'id': b.id,
-        'name': b.name,
-        'icon': b.icon,
-        'description': b.description
+        'name': b.name
     } for b in buttons])
